@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Test-only: Starlette's TestClient (used by smoke_api.py, smoke_import.py and
+# smoke_spa.py) needs the httpx2 package in Starlette 1.x. It is not part of the
+# runtime that ships inside the desktop app.
+httpx2>=2.16

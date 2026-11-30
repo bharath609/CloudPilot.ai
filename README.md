@@ -154,6 +154,7 @@ Interactive docs: `http://127.0.0.1:8000/docs`.
 
 ```powershell
 cd backend
+python -m pip install -r requirements-dev.txt   # runtime + TestClient dependency
 python smoke_api.py       # 28 checks across all currencies and layers
 python smoke_import.py    # 44 checks for CSV import, dataset status, reset, assistant
 python smoke_spa.py       # SPA hosting and fallback routing
