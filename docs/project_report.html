@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CloudPilot AI — Project Report</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --brand: #0ea5e9;
+    --indigo: #6366f1;
+    --navy: #0b1220;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    font-size: 10.4pt;
+    line-height: 1.55;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  a { color: #0369a1; text-decoration: none; }
+  p { margin: 0 0 8px; }
+  h2 {
+    font-size: 17pt;
+    color: var(--navy);
+    margin: 26px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--line);
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 12.4pt;
+    color: #1e293b;
+    margin: 18px 0 6px;
+    break-after: avoid;
+  }
+  h4 { font-size: 11pt; margin: 14px 0 4px; break-after: avoid; }
+  ul, ol { margin: 4px 0 10px; padding-left: 20px; }
+  li { margin: 3px 0; }
+  strong { color: #0b1220; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+  blockquote {
+    margin: 10px 0;
+    padding: 10px 14px;
+    background: #f0f9ff;
+    border-left: 4px solid var(--brand);
+    color: #0c4a6e;
+    border-radius: 6px;
+  }
+  blockquote p { margin: 0; }
+  code {
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: "Cascadia Code", Consolas, monospace;
+    font-size: 9pt;
+  }
+  pre {
+    background: #0b1220;
+    color: #e2e8f0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 8.6pt;
+    line-height: 1.45;
+    break-inside: avoid;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px;
+    font-size: 8.6pt;
+    break-inside: avoid;
+  }
+  thead { display: table-header-group; }
+  th {
+    background: #f1f5f9;
+    text-align: left;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    color: #334155;
+  }
+  td {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr { break-inside: avoid; }
+  img {
+    max-width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    break-inside: avoid;
+  }
+  /* Cover */
+  .cover {
+    height: 246mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+    break-after: page;
+    background: linear-gradient(150deg, #0b1220 0%, #0f2138 45%, #122a45 100%);
+    color: #e2e8f0;
+    margin: 0;
+    padding: 16mm;
+    border-radius: 12px;
+  }
+  .cover-top { display: flex; align-items: center; gap: 12px; }
+  .cover-logo { width: 52px; height: 52px; border: 0; border-radius: 12px; }
+  .cover-brand { font-size: 15pt; font-weight: 700; letter-spacing: 0.4px; }
+  .cover-kicker {
+    color: #7dd3fc;
+    font-size: 10pt;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+  .cover h1 {
+    font-size: 40pt;
+    margin: 0 0 6px;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }
+  .cover-sub {
+    font-size: 13pt;
+    color: #bae6fd;
+    max-width: 150mm;
+    line-height: 1.45;
+    margin: 0 0 14px;
+  }
+  .cover-hero {
+    width: 88%;
+    display: block;
+    margin: 0 auto;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .cover-meta {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    border-top: 1px solid #1e3a5f;
+    padding-top: 12px;
+  }
+  .cover-meta div { display: flex; flex-direction: column; gap: 2px; }
+  .cover-meta span { color: #7dd3fc; font-size: 8pt; text-transform: uppercase; letter-spacing: 1px; }
+  .cover-meta b { font-size: 10.5pt; color: #ffffff; }
+  .cover-foot { color: #94a3b8; font-size: 9pt; }
+  .report { padding-top: 4px; }
+  .report > h2:first-child { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover-top">
+    <img class="cover-logo" src="../frontend/assets/logo-256.png" alt="CloudPilot AI" />
+    <div class="cover-brand">CloudPilot AI</div>
+  </div>
+  <div class="cover-main">
+    <div class="cover-kicker">PROJECT REPORT</div>
+    <h1>CloudPilot AI</h1>
+    <p class="cover-sub">
+      A local-first FinOps console for cloud cost intelligence,
+      investigation, and verification.
+    </p>
+    <img class="cover-hero" src="brief.png" alt="CloudPilot AI Executive Brief" />
+  </div>
+  <div class="cover-meta">
+    <div><span>Version</span><b>2.2.0</b></div>
+    <div><span>Platform</span><b>Windows 10/11 x64</b></div>
+    <div><span>Document date</span><b>December 2026</b></div>
+    <div><span>Status</span><b>Released</b></div>
+  </div>
+  <div class="cover-foot">Local-first &middot; USD / EUR / INR native &middot; Offline by design</div>
+</section>
+
+<main class="report">
+<h2>Contents</h2>
+<ol>
+<li>Executive summary</li>
+<li>The problem it solves</li>
+<li>What CloudPilot AI is</li>
+<li>Who it is for</li>
+<li>What makes it different</li>
+<li>Product walkthrough</li>
+<li>The six-layer architecture</li>
+<li>Technology stack</li>
+<li>How data flows through the system</li>
+<li>The grounded assistant</li>
+<li>Security, privacy, and trust</li>
+<li>Quality engineering and verification</li>
+<li>User value and an illustrative ROI</li>
+<li>Honest limitations</li>
+<li>Roadmap</li>
+<li>Getting started</li>
+<li>Repository map and API summary</li>
+<li>Glossary</li>
+<li>Conclusion</li>
+</ol>
+<hr>
+<h2>1. Executive summary</h2>
+<p>CloudPilot AI is a Windows desktop application for understanding and reducing cloud spend. It
+imports billing and resource-utilization data, detects waste and anomalies, explains each
+recommendation with evidence, simulates the financial effect of a change, gates risky actions
+through policy, and verifies the outcome afterwards.</p>
+<p>The product is built around a simple idea: <strong>a cost recommendation is only useful if a
+reasonable person can verify it.</strong> Most tools stop at a dashboard number or an opaque
+"save 32%" badge. CloudPilot AI carries every recommendation through a full lifecycle:</p>
+<blockquote>
+<p>Observe → Simulate → Investigate → Decide → Verify</p>
+</blockquote>
+<p>Three properties define the product:</p>
+<ol>
+<li><strong>Trust by construction.</strong> Amounts stay in their original currency with exact decimal
+   storage. Every finding lists evidence, assumptions, warnings, confidence, and risk. Every
+   decision is written to an append-only audit trail.</li>
+<li><strong>A complete loop, not another dashboard.</strong> Simulation, policy gating, and post-change
+   verification are first-class parts of the product, not add-ons.</li>
+<li><strong>Local-first and honest.</strong> The app runs entirely on the user's machine with a bundled
+   Python runtime and a local SQLite database. The in-app assistant queries local data,
+   cites its sources, and refuses questions it cannot answer from the database.</li>
+</ol>
+<p>CloudPilot AI is not a replacement for a large enterprise FinOps platform. It is a
+self-contained, inspectable implementation of the core FinOps loop — useful for cloud
+engineers, small teams, consultants, students, and anyone who wants to see how the whole
+system fits together without a procurement cycle.</p>
+<hr>
+<h2>2. The problem it solves</h2>
+<p>Cloud cost management is broken in three specific ways.</p>
+<h3>2.1 The numbers are hard to trust</h3>
+<p>Cloud bills arrive in multiple currencies, from multiple providers, with inconsistent export
+formats. Many tools normalize everything into one currency using an exchange rate the user
+cannot see or reproduce. The result is a number that does not match any invoice, which makes
+every downstream recommendation suspect.</p>
+<h3>2.2 The recommendations are hard to verify</h3>
+<p>A typical tool says: "You can save $4,200 per month." It rarely shows:</p>
+<ul>
+<li>which resources produced that number,</li>
+<li>what utilization evidence supports it,</li>
+<li>what assumptions were made,</li>
+<li>what could go wrong,</li>
+<li>how confident the tool is,</li>
+<li>who approved the change,</li>
+<li>and whether the saving actually appeared afterwards.</li>
+</ul>
+<p>Without that chain, cost optimization becomes a leap of faith.</p>
+<h3>2.3 The workflow is fragmented</h3>
+<p>Cost visibility, what-if analysis, change approval, and post-change verification usually live
+in different tools and different teams. The data is exported, re-imported, reconciled by hand,
+and the audit trail is reconstructed after the fact.</p>
+<p>CloudPilot AI addresses all three by keeping the data local, keeping every currency native,
+attaching evidence to every recommendation, and implementing the full decision lifecycle in
+one application.</p>
+<hr>
+<h2>3. What CloudPilot AI is</h2>
+<p>CloudPilot AI is a desktop console with ten connected surfaces:</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Command Center</strong></td>
+<td>Spend, row counts, 30-day change, freshness, top services, and a clear demo-vs-own-data badge</td>
+</tr>
+<tr>
+<td><strong>Executive Brief</strong></td>
+<td>One-page, print-ready summary of spend, savings, risk, data confidence, and next actions</td>
+</tr>
+<tr>
+<td><strong>AI Assistant</strong></td>
+<td>Grounded question answering over the local database, with facts and cited sources</td>
+</tr>
+<tr>
+<td><strong>Cost Explorer</strong></td>
+<td>Daily and monthly cost series per currency</td>
+</tr>
+<tr>
+<td><strong>Resources</strong></td>
+<td>Inventory with utilization and health status</td>
+</tr>
+<tr>
+<td><strong>Findings</strong></td>
+<td>Waste and rightsizing opportunities with evidence, assumptions, warnings, confidence, risk, decisions, and investigation</td>
+</tr>
+<tr>
+<td><strong>Forecasts</strong></td>
+<td>14-day projection with error metrics (MAE, RMSE, MAPE)</td>
+</tr>
+<tr>
+<td><strong>Simulation Lab</strong></td>
+<td>Isolated stop/rightsize projections with explicit assumptions</td>
+</tr>
+<tr>
+<td><strong>Anomalies</strong></td>
+<td>Spending, capacity, and performance detection plus policy evaluation</td>
+</tr>
+<tr>
+<td><strong>Imports</strong></td>
+<td>Bring-your-own CSV with row-level validation, replace/append modes, and reset</td>
+</tr>
+<tr>
+<td><strong>Audit</strong></td>
+<td>Append-only decision history, exportable as CSV</td>
+</tr>
+</tbody>
+</table>
+<p>Everything is scoped to one currency at a time: <strong>USD, EUR, or INR</strong>. The app never adds
+different currencies together and never applies an exchange rate.</p>
+<hr>
+<h2>4. Who it is for</h2>
+<p><strong>Cloud / platform engineers.</strong> Review the weekly bill, find idle and oversized resources,
+export the findings, and keep a record of what was changed and why.</p>
+<p><strong>Engineering managers and directors.</strong> Open the Executive Brief for a defensible summary of
+spend, open savings, risk, and data quality without reading a dashboard.</p>
+<p><strong>FinOps analysts and consultants.</strong> Work with multiple clients or accounts in their native
+currencies, without a shared SaaS tenant or a data-processing agreement.</p>
+<p><strong>Students and interviewers.</strong> See a complete, runnable implementation of the FinOps loop:
+data ingestion, validation, detection, simulation, policy, verification, and audit — in one
+codebase.</p>
+<p><strong>Privacy-sensitive teams.</strong> Keep billing and utilization data on the local machine. The
+backend binds to <code>127.0.0.1</code>, the assistant makes no network calls, and there is no telemetry.</p>
+<hr>
+<h2>5. What makes it different</h2>
+<h3>5.1 Comparison at a glance</h3>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Spreadsheet</th>
+<th>Provider console (AWS / Azure / GCP)</th>
+<th>Enterprise FinOps SaaS</th>
+<th>CloudPilot AI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Setup</td>
+<td>Manual exports</td>
+<td>Per cloud, per account</td>
+<td>Connectors, contract, onboarding</td>
+<td>Installer + CSV import</td>
+</tr>
+<tr>
+<td>Data location</td>
+<td>Local file</td>
+<td>Provider cloud</td>
+<td>Vendor cloud</td>
+<td>Local machine only</td>
+</tr>
+<tr>
+<td>Works offline</td>
+<td>Yes, manually</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Multi-cloud in one view</td>
+<td>Manual</td>
+<td>No (one provider)</td>
+<td>Yes</td>
+<td>Yes, from imported data</td>
+</tr>
+<tr>
+<td>Currency handling</td>
+<td>Manual</td>
+<td>Per account or bill</td>
+<td>Usually FX-normalized</td>
+<td>Native per currency; <strong>no FX</strong></td>
+</tr>
+<tr>
+<td>Evidence behind a recommendation</td>
+<td>None</td>
+<td>Basic</td>
+<td>Varies</td>
+<td>Evidence, assumptions, warnings, confidence, risk</td>
+</tr>
+<tr>
+<td>What-if simulation</td>
+<td>Manual</td>
+<td>Limited calculators</td>
+<td>Yes</td>
+<td>Isolated twin with assumptions</td>
+</tr>
+<tr>
+<td>Change policy gate</td>
+<td>No</td>
+<td>IAM policies, separate</td>
+<td>Yes</td>
+<td>Built-in deterministic policy engine</td>
+</tr>
+<tr>
+<td>Post-change verification</td>
+<td>No</td>
+<td>Manual</td>
+<td>Some</td>
+<td>Explicit verification layer</td>
+</tr>
+<tr>
+<td>Audit trail</td>
+<td>No</td>
+<td>CloudTrail, separate</td>
+<td>Yes</td>
+<td>Append-only decisions + CSV export</td>
+</tr>
+<tr>
+<td>Assistant</td>
+<td>Generic chat</td>
+<td>None</td>
+<td>Vendor chatbot</td>
+<td>Local grounded query assistant that refuses out-of-scope questions</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Free</td>
+<td>Included</td>
+<td>Expensive</td>
+<td>Free evaluation build</td>
+</tr>
+</tbody>
+</table>
+<p>Enterprise platforms are stronger at connectors, role-based access, and organization-wide
+governance. CloudPilot AI deliberately competes on a different axis: <strong>transparency,
+completeness of the loop, and local ownership of data.</strong></p>
+<h3>5.2 Seven differentiators</h3>
+<p><strong>1. Trust is designed into the data model.</strong>
+Money is stored as exact decimal text with its currency, not as a floating-point number and
+not as a converted total. Every query is scoped to one currency. Amounts reconcile to the
+source rows.</p>
+<p><strong>2. Findings are arguments, not scores.</strong>
+Each finding carries five things: evidence, assumptions, warnings, confidence, and risk. The
+UI keeps all five visible. A reviewer can disagree with the evidence or the assumption, which
+is exactly the point.</p>
+<p><strong>3. The full loop is implemented.</strong>
+Most tools stop at "here is a saving." CloudPilot AI simulates the change, evaluates policy,
+records the decision, and provides a verification step for the observed outcome.</p>
+<p><strong>4. The assistant cannot hallucinate your bill.</strong>
+The assistant is a deterministic query layer. It maps a question to a local SQL query, returns
+the computed facts, and lists the tables it read. If the data cannot answer, it says so. This
+is the opposite of a generic chatbot bolted onto a dashboard.</p>
+<p><strong>5. Imports meet real exports where they are.</strong>
+The importer recognizes common header aliases from AWS Cost Explorer, Azure Cost Management,
+and GCP billing exports; tolerates ISO timestamps and compact dates; infers the provider from
+the export shape; validates row by row; and reports rejected lines with reasons. Nothing is
+silently dropped.</p>
+<p><strong>6. Desktop packaging removes the setup tax.</strong>
+The installer bundles Python, FastAPI, the SPA, and the backend. A non-technical user can
+install and run the product without a terminal, a Python environment, Node.js, or cloud
+credentials. The shell automatically selects a free localhost port, so it coexists with
+services such as Docker Desktop.</p>
+<p><strong>7. The product is executable in a conversation.</strong>
+The Executive Brief can be printed or copied as Markdown. Findings and audit history export as
+CSV. That makes the product useful in a real standup, ticket, or interview walkthrough rather
+than only in a screenshot.</p>
+<hr>
+<h2>6. Product walkthrough</h2>
+<h3>6.1 Command Center</h3>
+<p><img alt="Command Center" src="overview.png"></p>
+<p>The landing view answers four questions immediately: how much was spent, how many rows support
+that number, how the last 30 days compare with the prior 30, and how fresh the data is. A badge
+states whether the user is looking at the synthetic demo dataset or their own imported data.
+The app never presents demo rows as real spend.</p>
+<h3>6.2 Executive Brief</h3>
+<p><img alt="Executive Brief" src="brief.png"></p>
+<p>The brief turns the same facts into a one-page narrative: total spend, open and accepted
+savings, risk distribution, data confidence, and recommended next actions. It can be printed,
+saved as a PDF, copied as Markdown, or used to export the underlying findings and audit CSV.
+The brief is generated server-side from the same queries as the UI, so the copied text and the
+displayed numbers cannot drift.</p>
+<h3>6.3 Findings</h3>
+<p><img alt="Findings" src="findings.png"></p>
+<p>Each finding shows the evidence, assumptions, and warnings behind a recommendation, along with
+confidence and risk. The reviewer can accept, reject, or defer it; record a decision; launch an
+eight-step investigation; open a simulation; or jump to the resource. The latest decision is
+shown on the card and persisted in the audit trail.</p>
+<h3>6.4 Imports</h3>
+<p><img alt="Imports" src="imports.png"></p>
+<p>The import screen shows what the app currently holds per currency, then accepts a billing CSV
+or a resource-inventory CSV. Billing import validates dates, amounts, currencies, and required
+fields. Resource import only requires <code>resource_id</code>; missing optional fields receive explicit
+defaults and a warning. Duplicate resource rows collapse to the latest snapshot. The report
+distinguishes accepted and rejected rows with line numbers.</p>
+<h3>6.5 AI Assistant</h3>
+<p><img alt="AI Assistant" src="assistant.png"></p>
+<p>The assistant answers questions about totals, top services, cost drivers, resources, findings,
+anomalies, policy outcomes, forecasts, and data quality. The answer includes the computed
+facts, a confidence level, the detected intent, the currency, and the source tables. The
+assistant refuses unrelated questions and suggests a question it can answer instead.</p>
+<hr>
+<h2>7. The six-layer architecture</h2>
+<p>The product is organized around the lifecycle of a cost decision. Each layer is a separate
+module with a narrow responsibility.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+<th>Input</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Cloud Data Intelligence</strong></td>
+<td>Normalize data, validate imports, assess freshness, enforce native currencies</td>
+<td>Billing and utilization rows</td>
+<td>Clean, currency-scoped facts + freshness</td>
+</tr>
+<tr>
+<td><strong>2. Simulation</strong></td>
+<td>Project the cost effect of a change in isolation</td>
+<td>Resource baseline + scenario</td>
+<td>Projected cost, savings, assumptions, warnings</td>
+</tr>
+<tr>
+<td><strong>3. Predictive Intelligence</strong></td>
+<td>Detect spending, capacity, and performance anomalies</td>
+<td>Time series and resource metrics</td>
+<td>Anomaly verdicts with thresholds and evidence</td>
+</tr>
+<tr>
+<td><strong>4. Investigation</strong></td>
+<td>Walk an evidence-first investigation</td>
+<td>Finding or anomaly</td>
+<td>Step-by-step findings, data gaps, confidence</td>
+</tr>
+<tr>
+<td><strong>5. Policy Execution</strong></td>
+<td>Decide whether an action is allowed, blocked, or approval-gated</td>
+<td>Action + resource + environment + spending delta</td>
+<td>Policy decision and violations</td>
+</tr>
+<tr>
+<td><strong>6. Continuous Verification</strong></td>
+<td>Compare expected and observed outcomes after a change</td>
+<td>Expected and observed state</td>
+<td>Verification result and gaps</td>
+</tr>
+</tbody>
+</table>
+<pre><code>CSV / demo seed
+      │
+      ▼
+┌─────────────────────┐
+│ 1. Data Intelligence│  validate, normalize, no FX
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ 2. Simulation       │  what-if twin, assumptions
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ 3. Predictive       │  spending / capacity / performance
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ 4. Investigation    │  evidence steps, data gaps
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ 5. Policy           │  allow / block / approval
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ 6. Verification     │  expected vs observed
+└─────────────────────┘
+</code></pre>
+<p>This is not a feature list disguised as architecture. Each layer has its own module, its own
+tests through the API, and a clear contract with the next layer.</p>
+<hr>
+<h2>8. Technology stack</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Technology</th>
+<th>Why it was chosen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desktop shell</td>
+<td><strong>Electron 45.5</strong></td>
+<td>Cross-platform desktop packaging with a bundled backend and a real window</td>
+</tr>
+<tr>
+<td>Installer</td>
+<td><strong>electron-builder 25 + NSIS</strong></td>
+<td>Standard Windows installer, custom icon, per-user install, uninstaller</td>
+</tr>
+<tr>
+<td>UI</td>
+<td><strong>React 19 + TypeScript 5.6</strong></td>
+<td>Component model, typed API contracts, fast iteration</td>
+</tr>
+<tr>
+<td>Build tool</td>
+<td><strong>Vite 6</strong></td>
+<td>Fast SPA builds and a small production bundle</td>
+</tr>
+<tr>
+<td>Routing</td>
+<td><strong>React Router</strong></td>
+<td>Ten deep-linkable product surfaces</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><strong>FastAPI + Pydantic 2 + Uvicorn</strong></td>
+<td>Typed JSON API, automatic OpenAPI docs, simple local hosting</td>
+</tr>
+<tr>
+<td>Database</td>
+<td><strong>Python stdlib <code>sqlite3</code></strong></td>
+<td>Zero external services, single-file local storage, transactional imports</td>
+</tr>
+<tr>
+<td>Money</td>
+<td><strong><code>decimal.Decimal</code> + exact text storage</strong></td>
+<td>No floating-point drift, no FX conversion</td>
+</tr>
+<tr>
+<td>Assistant</td>
+<td><strong>Deterministic intent router + SQL</strong></td>
+<td>Grounded answers, no API key, no data egress, no hallucinated numbers</td>
+</tr>
+<tr>
+<td>Desktop runtime</td>
+<td><strong>Bundled CPython 3.14</strong></td>
+<td>Installed app needs no separate Python installation</td>
+</tr>
+<tr>
+<td>CI</td>
+<td><strong>GitHub Actions</strong></td>
+<td>Backend smoke tests and frontend typecheck/build on every push</td>
+</tr>
+<tr>
+<td>Release</td>
+<td><strong>GitHub Releases</strong></td>
+<td>Public installer download, checksum, release notes</td>
+</tr>
+</tbody>
+</table>
+<h3>8.1 Why these choices matter</h3>
+<p><strong>SQLite instead of a server database.</strong> The product is a single-user desktop tool. A local
+file database keeps installation trivial, makes backup a file copy, and makes the entire
+dataset inspectable with standard tools.</p>
+<p><strong>FastAPI instead of a heavier framework.</strong> The API is small, typed, and local. FastAPI gives
+request validation and generated docs without a service mesh, container, or cloud dependency.</p>
+<p><strong>React and Vite instead of a desktop-native UI toolkit.</strong> The same SPA runs in a browser during
+development and inside Electron in production. This keeps the UI testable and the desktop shell
+thin.</p>
+<p><strong>No external AI service.</strong> A language model would add an API key, a per-query cost, a privacy
+question, and a hallucination risk. The product's assistant is deliberately narrow: it is a
+query interface with a citation trail, not a general chatbot.</p>
+<hr>
+<h2>9. How data flows through the system</h2>
+<h3>9.1 Import pipeline</h3>
+<ol>
+<li><strong>Receive</strong> a file name, content, and mode (<code>replace</code> or <code>append</code>).</li>
+<li><strong>Decode and clean:</strong> strip BOM, trim, detect the delimiter (comma or semicolon).</li>
+<li><strong>Normalize headers:</strong> lowercase, replace separators, map known aliases to canonical names.</li>
+<li><strong>Infer context:</strong> if a provider column is missing, infer AWS/Azure/GCP from the export shape
+   and warn the user.</li>
+<li><strong>Validate each row:</strong> required fields, ISO or compact dates, decimal amounts, allowed
+   currencies, and numeric utilization.</li>
+<li><strong>Prepare per-currency batches:</strong> replace clears the target dataset; append keeps it. The
+   write is transactional per currency group.</li>
+<li><strong>Record the import:</strong> filename, dataset, source, currency, row count, timestamp.</li>
+<li><strong>Generate findings</strong> from imported resource inventory using explicit threshold rules.</li>
+<li><strong>Return a report:</strong> accepted count, rejected count, warnings, errors with line numbers, and
+   the currencies touched.</li>
+</ol>
+<h3>9.2 Findings generation</h3>
+<p>Imported inventory produces threshold-based findings:</p>
+<ul>
+<li><strong>Idle resource:</strong> CPU below 15%.</li>
+<li><strong>Rightsizing candidate:</strong> CPU below 45%.</li>
+</ul>
+<p>Each generated finding carries the threshold, the observed value, assumptions (such as
+"baseline is de-duplicated imported billing; no FX conversion is applied"), and warnings (such
+as "low utilization is not proof of waste; an owner must confirm the workload can be stopped").
+These are starting points for review, not verdicts.</p>
+<h3>9.3 Decisions and audit</h3>
+<p>A decision is an append-only event: finding, decision (<code>accept</code>, <code>reject</code>, <code>defer</code>), reviewer,
+note, and timestamp. The latest decision is surfaced on the finding card; the full history is
+available on the Audit page and as a CSV download. Nothing overwrites an earlier decision.</p>
+<h3>9.4 Verification</h3>
+<p>The verification layer compares an expected state with an observed state and returns a verdict
+plus any gaps. In this build the app does not mutate a real cloud account, so verification is
+exercised through the API and the investigation flow; the design is ready for a read-only
+connector to feed observed state in a future release.</p>
+<hr>
+<h2>10. The grounded assistant</h2>
+<p>The assistant is intentionally not a general-purpose language model. It is a small, transparent
+question-answering layer over the local database.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li>The question is normalized.</li>
+<li>A set of intent patterns selects a query (total spend, top services, cost drivers, findings,
+   anomalies, resource lookup, policy, dataset status, forecast, import help).</li>
+<li>The query runs against SQLite.</li>
+<li>The answer is composed from the computed values.</li>
+<li>The response returns the answer, facts, sources, confidence, intent, and currency.</li>
+</ol>
+<p><strong>What it can answer</strong></p>
+<ul>
+<li>"What did we spend in EUR?"</li>
+<li>"What are the top services by cost?"</li>
+<li>"Why is my bill high?"</li>
+<li>"Show me the findings and their baseline cost."</li>
+<li>"Are there any anomalies right now?"</li>
+<li>"Can I stop r-ec2-001?"</li>
+<li>"Is the data stale, and when was it last imported?"</li>
+<li>"What is the forecast for the next 14 days?"</li>
+<li>"How do I import my own billing data?"</li>
+</ul>
+<p><strong>What it does when it cannot answer</strong></p>
+<p>It returns an <code>unsupported</code> intent with low confidence and suggests a question it can answer.
+For example, "What is the weather in Paris?" is refused rather than answered with a guess.</p>
+<p>This design makes a strong interview point: <strong>the hard part of an AI feature is not generating
+text; it is knowing when not to.</strong></p>
+<hr>
+<h2>11. Security, privacy, and trust</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local-only backend</td>
+<td>Uvicorn binds to <code>127.0.0.1</code>, not <code>0.0.0.0</code></td>
+</tr>
+<tr>
+<td>No telemetry</td>
+<td>No analytics, no crash reporting, no background network calls</td>
+</tr>
+<tr>
+<td>No external AI</td>
+<td>Assistant runs locally; no API key and no prompt leaves the machine</td>
+</tr>
+<tr>
+<td>Renderer isolation</td>
+<td>Electron <code>contextIsolation</code>, no Node integration, sandboxed renderer</td>
+</tr>
+<tr>
+<td>Data ownership</td>
+<td>SQLite file in the user's application-data directory; easy to back up or delete</td>
+</tr>
+<tr>
+<td>No cloud mutation</td>
+<td>The build reads and simulates; it never changes a real cloud account</td>
+</tr>
+<tr>
+<td>Append-only audit</td>
+<td>Decisions are inserted, not updated or deleted</td>
+</tr>
+<tr>
+<td>Honest data labels</td>
+<td>Demo vs imported vs mixed is shown in the API and the UI</td>
+</tr>
+<tr>
+<td>Reproducible installer</td>
+<td>Release publishes size and SHA-256; <code>SHA256SUMS.txt</code> is attached</td>
+</tr>
+</tbody>
+</table>
+<p>The trust model is simple: the user can inspect the database, the API, and the source code. No
+part of the cost answer depends on a remote service the user cannot see.</p>
+<blockquote>
+<p>Note: the product is offline by design. A future update checker would be opt-in and would
+send no user data; it is intentionally not part of this build.</p>
+</blockquote>
+<hr>
+<h2>12. Quality engineering and verification</h2>
+<h3>12.1 Automated checks</h3>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API smoke tests across all currencies and six layers</td>
+<td><strong>28 / 28 passed</strong></td>
+</tr>
+<tr>
+<td>Import, brief, export, status, reset, and assistant checks</td>
+<td><strong>51 / 51 passed</strong></td>
+</tr>
+<tr>
+<td>SPA hosting, asset serving, client-side routing, API 404 behavior</td>
+<td><strong>Passed</strong></td>
+</tr>
+<tr>
+<td>TypeScript typecheck (<code>tsc --noEmit</code>)</td>
+<td><strong>Clean</strong></td>
+</tr>
+<tr>
+<td>Production SPA build (<code>vite build</code>)</td>
+<td><strong>Clean</strong></td>
+</tr>
+<tr>
+<td>CI on the latest commit</td>
+<td><strong>Green</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>12.2 Release verification</h3>
+<p>The v2.2.0 installer was exercised end to end:</p>
+<ul>
+<li>Silent install completed with exit code <code>0</code>.</li>
+<li>The installed app launched and reported health <code>2.2.0</code>.</li>
+<li>The Executive Brief page returned <code>200</code>.</li>
+<li>The findings CSV returned <code>200</code> with the expected header.</li>
+<li>Silent uninstall completed with exit code <code>0</code>.</li>
+<li>The packaged app was also launched directly from <code>win-unpacked</code> to confirm the bundled Python
+  runtime, the SPA path, and the free-port fallback.</li>
+</ul>
+<p>A real bug was found during this verification: Docker Desktop held port 8000, so the packaged
+backend could not bind. The desktop shell now scans for a free localhost port and starts there.
+This is exactly the kind of failure that only appears when a product is tested as an installed
+application rather than as a development server.</p>
+<h3>12.3 Release artifact</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Asset</td>
+<td><code>CloudPilot.AI.Setup.2.2.0.exe</code></td>
+</tr>
+<tr>
+<td>Size</td>
+<td>135,531,020 bytes (~129 MB)</td>
+</tr>
+<tr>
+<td>SHA-256</td>
+<td><code>E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730</code></td>
+</tr>
+<tr>
+<td>Extra asset</td>
+<td><code>SHA256SUMS.txt</code></td>
+</tr>
+<tr>
+<td>Public download</td>
+<td>Verified <code>200</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>13. User value and an illustrative ROI</h2>
+<h3>13.1 Value by role</h3>
+<p><strong>Engineer:</strong> reduces the time from "the bill looks high" to "here are the five resources worth
+reviewing, with evidence and a CSV I can attach to a ticket."</p>
+<p><strong>Manager:</strong> produces a one-page brief that can be defended in a review, including what is
+known, what is assumed, and what is uncertain.</p>
+<p><strong>Consultant:</strong> separates client data by currency and keeps everything on the local machine,
+which simplifies confidentiality.</p>
+<p><strong>Reviewer/interviewer:</strong> shows product thinking, backend design, data modeling, frontend
+craft, desktop packaging, testing, and release engineering in one repository.</p>
+<h3>13.2 Illustrative ROI (hypothetical)</h3>
+<p>Consider a team with 100 resources:</p>
+<table>
+<thead>
+<tr>
+<th>Opportunity</th>
+<th>Count</th>
+<th>Assumption</th>
+<th>Monthly saving</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle resources</td>
+<td>20</td>
+<td>USD 150/month each</td>
+<td>USD 3,000</td>
+</tr>
+<tr>
+<td>Rightsizing candidates</td>
+<td>10</td>
+<td>30% reduction on USD 400/month</td>
+<td>USD 1,200</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td></td>
+<td><strong>USD 4,200/month</strong></td>
+</tr>
+</tbody>
+</table>
+<p>At that rate the annual opportunity is about <strong>USD 50,400</strong>. The point is not the exact number;
+it is that the product makes the assumption behind each line explicit, so a reviewer can
+accept, reject, or adjust it. This example is illustrative and is not a claim about any real
+environment.</p>
+<hr>
+<h2>14. Honest limitations</h2>
+<ul>
+<li><strong>No live cloud connectors in this build.</strong> Data arrives through CSV imports or the demo
+  dataset. This is a deliberate scope choice, not a hidden gap.</li>
+<li><strong>No real cloud mutation.</strong> The app simulates and records; it does not stop or resize
+  production resources.</li>
+<li><strong>Threshold-based inventory findings.</strong> Idle and rightsizing findings from imported inventory
+  use two simple CPU thresholds and are labelled as such.</li>
+<li><strong>Deterministic assistant.</strong> It is precise about stored data and refuses what it cannot
+  answer; it is not a general language model.</li>
+<li><strong>Simple forecast.</strong> The projection is a flat moving average with a dispersion band, not a
+  trained time-series model.</li>
+<li><strong>Single-user desktop.</strong> There is no multi-user RBAC, SSO, or shared server deployment.</li>
+<li><strong>Unsigned installer.</strong> Windows SmartScreen may show a warning until the build is signed with
+  a code-signing certificate.</li>
+<li><strong>No auto-update.</strong> New versions are downloaded from GitHub Releases. This preserves the
+  offline-first design.</li>
+</ul>
+<hr>
+<h2>15. Roadmap</h2>
+<ol>
+<li><strong>Read-only cloud connectors</strong> for AWS Cost Explorer, Azure Cost Management, and GCP billing,
+   feeding the same validation pipeline as CSV.</li>
+<li><strong>Scheduled imports and alerts</strong> so the brief can be generated on a cadence.</li>
+<li><strong>Configurable policy packs</strong> and reviewer roles for team use.</li>
+<li><strong>Signed installer and opt-in update checks</strong> with no telemetry.</li>
+<li><strong>Richer forecasting</strong> (seasonality-aware) and confidence intervals.</li>
+<li><strong>Direct PDF export and shareable brief links</strong> for stakeholders.</li>
+<li><strong>Optional local-model assistant</strong> behind an explicit opt-in, with the deterministic path
+   retained as the default.</li>
+</ol>
+<hr>
+<h2>16. Getting started</h2>
+<h3>16.1 Install the desktop app</h3>
+<ol>
+<li>Open <a href="https://github.com/bharath609/CloudPilot.ai/releases/latest">GitHub Releases</a>.</li>
+<li>Download <code>CloudPilot.AI.Setup.2.2.0.exe</code>.</li>
+<li>Verify the SHA-256 if desired: <code>E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730</code>.</li>
+<li>Run the installer and open CloudPilot AI.</li>
+<li>Use the demo dataset, or go to <strong>Imports</strong> and load your own CSV.</li>
+</ol>
+<h3>16.2 Run from source</h3>
+<pre><code class="language-powershell"># Backend
+cd backend
+python -m pip install -r requirements.txt
+python run.py
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+</code></pre>
+<h3>16.3 Run the tests</h3>
+<pre><code class="language-powershell">cd backend
+python -m pip install -r requirements-dev.txt
+python smoke_api.py
+python smoke_import.py
+python smoke_spa.py
+</code></pre>
+<hr>
+<h2>17. Repository map and API summary</h2>
+<pre><code>frontend/
+  electron/          Desktop shell, backend spawn, free-port selection
+  src/               React pages, API client, currency context
+backend/
+  app/layers/        The six engineering layers
+  app/importer.py    CSV import, validation, findings, reset
+  app/agent.py       Grounded local assistant
+  app/db.py          Schema and deterministic seed
+  app/main.py        JSON API and SPA hosting
+scripts/             Sample data, release smoke test, desktop build
+docs/                Architecture, screenshots, this report
+</code></pre>
+<p><strong>Selected API endpoints</strong></p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/summary?currency=USD</code></td>
+<td>Spend summary and top services</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/brief?currency=USD</code></td>
+<td>Executive brief facts and Markdown</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/findings/export?currency=USD</code></td>
+<td>Findings CSV</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/audit/export</code></td>
+<td>Audit CSV</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/imports/billing</code></td>
+<td>Import billing CSV</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/imports/resources</code></td>
+<td>Import resource inventory CSV</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/assistant/ask</code></td>
+<td>Grounded assistant</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/twin/simulate</code></td>
+<td>What-if projection</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/policies/evaluate</code></td>
+<td>Policy decision</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/investigation/start</code></td>
+<td>Eight-step investigation</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/verification/run</code></td>
+<td>Post-action verification</td>
+</tr>
+</tbody>
+</table>
+<p>Interactive API docs are served at <code>http://127.0.0.1:&lt;port&gt;/docs</code> while the app is running.</p>
+<hr>
+<h2>18. Glossary</h2>
+<p><strong>FinOps</strong> — the practice of managing cloud cost through engineering, finance, and operations
+collaboration.</p>
+<p><strong>Idle resource</strong> — a resource whose utilization is low enough that it may be safe to stop; the
+app treats this as a review candidate, not a verdict.</p>
+<p><strong>Rightsizing</strong> — changing a resource to a cheaper size that still meets demand.</p>
+<p><strong>FX conversion</strong> — converting one currency into another using an exchange rate. CloudPilot AI
+does not do this.</p>
+<p><strong>Grounded assistant</strong> — an assistant whose answers are computed from data and whose sources
+are cited, rather than generated from a language model.</p>
+<p><strong>Policy gate</strong> — a deterministic check that allows, blocks, or requires approval for an action
+before it happens.</p>
+<p><strong>Audit trail</strong> — an append-only record of decisions, used to reconstruct what happened and why.</p>
+<p><strong>Twin / simulation</strong> — an isolated model of a resource used to project a change without
+touching production.</p>
+<hr>
+<h2>19. Conclusion</h2>
+<p>CloudPilot AI is a small product with an unusually complete story. It takes cloud billing and
+utilization data, keeps every currency native, validates imports honestly, explains findings
+with evidence, simulates changes, gates risky actions, records decisions, and verifies outcomes.
+It packages the whole system as a Windows desktop application that runs offline.</p>
+<p>Its differentiator is not a single feature. It is the combination of <strong>trust, completeness, and
+inspectability</strong>: the user can see the data, see the evidence, see the policy decision, and see
+the audit trail. That is the standard a serious cost tool should meet, and it is the standard
+this project was built to demonstrate.</p>
+<hr>
+<p><em>Report generated for the CloudPilot AI v2.2.0 release. Screenshots show the built-in synthetic
+demo dataset, clearly labelled as demo data in the product.</em></p>
+</main>
+</body>
+</html>

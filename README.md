@@ -35,6 +35,14 @@ Get the latest Windows installer from
   `E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730`
 - `SHA256SUMS.txt` is attached to the release for scripted verification.
 
+## Project report
+
+A complete write-up of the product — problem, differentiators, six-layer architecture, tech
+stack, data flow, verification, and limitations — is available as:
+
+- [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) — readable on GitHub
+- [docs/CloudPilot-AI-Project-Report.pdf](docs/CloudPilot-AI-Project-Report.pdf) — 19-page PDF with screenshots
+
 ## Screenshots
 
 | Command Center | Findings |
