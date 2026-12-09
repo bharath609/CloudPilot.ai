@@ -9,6 +9,12 @@ utilization data, detects waste and anomalies, investigates them with an evidenc
 agent, projects what-if savings in an isolated simulation, gates changes through a policy
 engine, and verifies the outcome afterwards.
 
+Most cost tools tell you a number and ask you to trust it. CloudPilot AI is built the other
+way around: every amount keeps its original currency, every finding shows its evidence,
+assumptions and warnings, every recommendation passes through a policy gate, and every
+decision is written to an append-only audit trail. When the data cannot support an answer,
+the assistant says so instead of inventing one.
+
 It ships as a Windows desktop application with a bundled Python runtime, so the installed
 app needs no separate Python, Node.js, or cloud credentials.
 
@@ -36,19 +42,23 @@ Get the latest Windows installer from
 
 - **Command Center** — spend, row counts, 30-day change, data freshness, top services, and a
   badge that tells you whether you are looking at demo data or your own imported data.
+- **Executive Brief** — a one-page, print-ready summary of spend, open/accepted savings, risk
+  and data confidence, with recommended next actions. Copy it as Markdown or print/save it
+  as a PDF for a standup, ticket, or interview walkthrough.
 - **AI Assistant** — ask questions about your costs, resources, findings, policy, and data
   quality. Answers are computed from the local database and cite the tables they used.
 - **Cost Explorer** — daily/monthly series per currency.
 - **Resources** — inventory with utilization and health status.
 - **Findings** — waste and rightsizing opportunities with evidence, assumptions, warnings,
   confidence, risk, plus Accept / Reject / Defer decisions and on-demand investigation.
+  Export the current currency's findings as CSV.
 - **Forecasts** — empirical 14-day projection with MAE / RMSE / MAPE (in-sample).
 - **Simulation Lab** — stop or rightsize a resource; shows assumptions and warnings.
 - **Anomalies** — spending, capacity, and performance detection plus policy evaluation.
 - **Imports** — bring your own CSV billing and resource inventory, with a row-level
   validation report (accepted/rejected with line numbers), replace/append modes, import
   history, and a one-click reset back to demo data.
-- **Audit** — append-only decision trail.
+- **Audit** — append-only decision trail, exportable as CSV.
 
 ## Currency policy (important)
 
@@ -127,6 +137,9 @@ Requirements on the build machine: Windows x64, Python 3.12+, Node.js 20+.
 | GET | `/api/health` | Service status |
 | GET | `/api/filters` | Currencies, providers, services, freshness |
 | GET | `/api/summary?currency=USD` | Spend summary + top services |
+| GET | `/api/brief?currency=USD` | Executive brief (facts + printable Markdown) |
+| GET | `/api/findings/export?currency=USD` | Findings as a CSV download |
+| GET | `/api/audit/export` | Decision audit trail as a CSV download |
 | GET | `/api/costs?currency=USD&granularity=daily` | Time series |
 | GET | `/api/resources` | Resource inventory |
 | GET | `/api/findings` | Findings with latest decision |
@@ -156,7 +169,7 @@ Interactive docs: `http://127.0.0.1:8000/docs`.
 cd backend
 python -m pip install -r requirements-dev.txt   # runtime + TestClient dependency
 python smoke_api.py       # 28 checks across all currencies and layers
-python smoke_import.py    # 44 checks for CSV import, dataset status, reset, assistant
+python smoke_import.py    # 51 checks for CSV import, brief, exports, reset, assistant
 python smoke_spa.py       # SPA hosting and fallback routing
 ```
 

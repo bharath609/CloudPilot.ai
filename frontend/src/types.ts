@@ -33,6 +33,34 @@ export interface Summary {
   top_services: { service: string; amount: string; pct: number }[];
 }
 
+export interface Brief {
+  currency: string;
+  generated_at: string;
+  headline: string;
+  source_label: string;
+  data_source: string;
+  spend: Summary;
+  savings: {
+    open_count: number;
+    open_monthly: string;
+    accepted_count: number;
+    accepted_monthly: string;
+    rejected_count: number;
+  };
+  risk: { low: number; medium: number; high: number };
+  data_quality: {
+    data_age_hours: number | null;
+    freshness_warning: boolean;
+    data_quality: string;
+    note: string;
+    rows: number;
+    resources: number;
+    last_import_at: string | null;
+  };
+  actions: string[];
+  markdown: string;
+}
+
 export interface CostPoint {
   period: string;
   amount: string;

@@ -248,6 +248,25 @@ body {
 .empty-title { font-weight: 700; color: var(--ink); font-size: 14px; margin-bottom: 6px; }
 .empty-state p { max-width: 520px; margin: 0 auto 14px; font-size: 12.8px; line-height: 1.6; }
 
+/* Executive brief */
+.brief-headline { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
+.brief-headline p { margin: 0 0 4px; font-size: 14.5px; line-height: 1.6; font-weight: 600; }
+.brief-actions { margin: 8px 0 0; padding-left: 20px; line-height: 1.8; font-size: 13px; }
+.brief-actions li { margin-bottom: 4px; }
+.brief-toolbar { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.brief-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+@media print {
+  .sidebar, .topbar, .brief-toolbar, .nav { display: none !important; }
+  .app { display: block; }
+  .main { margin-left: 0; }
+  .content { padding: 0; }
+  .card { box-shadow: none; border: none; }
+  .card-head { padding: 0 0 12px; }
+  .stat { border: 1px solid #ddd; }
+  body { background: #fff; }
+}
+
 @media (max-width: 1000px) {
   .import-grid { grid-template-columns: 1fr; }
   .import-form { grid-template-columns: 1fr; }

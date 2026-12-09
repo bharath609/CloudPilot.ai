@@ -2,6 +2,7 @@ import type {
   AnomalyResult,
   AssistantAnswer,
   AuditRow,
+  Brief,
   Costs,
   DataStatus,
   Filters,
@@ -41,6 +42,7 @@ export const api = {
   health: () => get<{ status: string; version: string }>("/api/health"),
   filters: () => get<Filters>("/api/filters"),
   summary: (currency: string) => get<Summary>(`/api/summary?currency=${currency}`),
+  brief: (currency: string) => get<Brief>(`/api/brief?currency=${currency}`),
   costs: (currency: string, granularity: string) =>
     get<Costs>(`/api/costs?currency=${currency}&granularity=${granularity}`),
   resources: (currency?: string) =>

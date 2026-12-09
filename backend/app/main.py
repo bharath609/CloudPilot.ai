@@ -6,6 +6,8 @@ values keep their original currency; no FX conversion is applied anywhere.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -18,7 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .config import FRONTEND_DIST, DATA_FRESHNESS_HOURS
+from .config import ALLOWED_CURRENCIES, APP_VERSION, FRONTEND_DIST, DATA_FRESHNESS_HOURS
 from .db import get_db, init_db, money
 from .layers.layer1 import assess_freshness
 from .layers.layer2 import simulate
@@ -40,7 +42,7 @@ from .importer import (
     template,
 )
 
-app = FastAPI(title="CloudPilot AI", version="2.0.0")
+app = FastAPI(title="CloudPilot AI", version=APP_VERSION)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -102,7 +104,7 @@ def _finding_dict(row: Dict[str, Any], decision: Optional[Dict[str, Any]]) -> Di
 # --------------------------------------------------------------------------- #
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "version": "2.0.0", "layers": 6}
+    return {"status": "ok", "version": APP_VERSION, "layers": 6}
 
 
 @app.get("/api/filters")
@@ -197,6 +199,154 @@ def summary(currency: str = "USD", conn: sqlite3.Connection = Depends(get_db)) -
         "window": {"start": start.isoformat(), "end": end.isoformat(), "days": (end - start).days + 1},
         "recent_vs_prior_pct": round(change_pct, 2) if change_pct is not None else None,
         "top_services": top_services,
+    }
+
+
+def _fmt_money(value: Any) -> str:
+    return f"{_dec(value):,.2f}"
+
+
+@app.get("/api/brief")
+def brief(currency: str = "USD", conn: sqlite3.Connection = Depends(get_db)) -> Dict[str, Any]:
+    """One-page executive brief composed from the same facts the UI shows.
+
+    The markdown block is intentionally produced server-side so a brief copied
+    into chat/email is identical to what is displayed, with no client-side
+    rounding drift.
+    """
+    if currency not in ALLOWED_CURRENCIES:
+        raise HTTPException(status_code=400, detail="Unsupported currency")
+
+    spend = summary(currency, conn)
+    status = data_status(conn)
+    freshness = assess_freshness(status.get("last_import_at"), DATA_FRESHNESS_HOURS)
+
+    rows = conn.execute(
+        """SELECT f.*,
+                  (SELECT d.decision FROM decisions d WHERE d.finding_id = f.id
+                   ORDER BY d.id DESC LIMIT 1) AS decision
+           FROM findings f WHERE f.currency = ?""",
+        (currency,),
+    ).fetchall()
+    open_rows = [r for r in rows if r["decision"] not in ("accept", "reject")]
+    accepted_rows = [r for r in rows if r["decision"] == "accept"]
+    rejected_rows = [r for r in rows if r["decision"] == "reject"]
+
+    open_savings = sum((_dec(r["baseline_monthly_cost"]) for r in open_rows), Decimal("0"))
+    accepted_savings = sum((_dec(r["baseline_monthly_cost"]) for r in accepted_rows), Decimal("0"))
+    risk_counts = {"low": 0, "medium": 0, "high": 0}
+    for row in open_rows:
+        risk_counts[row["risk"]] = risk_counts.get(row["risk"], 0) + 1
+
+    top = spend["top_services"][:3]
+    trend = spend["recent_vs_prior_pct"]
+    mode = status["mode"]
+    source_label = {
+        "demo": "Demo dataset",
+        "imported": "Your imported data",
+        "mixed": "Your data plus demo rows",
+        "empty": "No data",
+    }.get(mode, mode)
+    currency_row = next((c for c in status["currencies"] if c["currency"] == currency), None)
+
+    actions: List[str] = []
+    if open_rows:
+        lead = max(open_rows, key=lambda r: _dec(r["baseline_monthly_cost"]))
+        actions.append(
+            f"Review {len(open_rows)} open finding(s) worth {currency} "
+            f"{_fmt_money(open_savings)}/mo; the largest is {lead['resource_id']} "
+            f"({_fmt_money(lead['baseline_monthly_cost'])}/mo)."
+        )
+    else:
+        actions.append("No open findings for this currency. Import a resource inventory to generate them.")
+    if freshness["freshness_warning"]:
+        actions.append("Refresh the data: the most recent import is outside the freshness window.")
+    if mode == "demo":
+        actions.append("Replace the demo rows with your own export in Imports to make this brief yours.")
+    elif mode == "mixed":
+        actions.append("Some rows still come from the demo dataset; use Imports to replace them.")
+    if trend is not None and trend > 0:
+        driver = top[0]["service"] if top else "the top service"
+        actions.append(f"Spend is up {trend:.1f}% vs the prior 30 days; check {driver} first.")
+    if accepted_rows:
+        actions.append(
+            f"{len(accepted_rows)} accepted change(s) worth {currency} "
+            f"{_fmt_money(accepted_savings)}/mo are recorded in the audit trail."
+        )
+    actions.append("Every amount keeps its original currency; no FX conversion is applied.")
+
+    headline = (
+        f"{source_label}: {currency} {_fmt_money(spend['total_spend'])} across "
+        f"{spend['row_count']} billing rows, with {currency} {_fmt_money(open_savings)}/mo "
+        f"of open savings."
+        if spend["row_count"]
+        else f"{source_label}: no {currency} billing rows yet."
+    )
+
+    lines = [
+        f"# CloudPilot AI - Executive brief ({currency})",
+        "",
+        f"Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} - {source_label}",
+        "",
+        "## Headline",
+        headline,
+        "",
+        "## Spend",
+        f"- Window: {spend['window']['start']} to {spend['window']['end']} "
+        f"({spend['window']['days']} days)",
+        f"- Total: {currency} {_fmt_money(spend['total_spend'])}",
+        f"- Last 30 days vs prior 30: "
+        + (f"{trend:+.1f}%" if trend is not None else "not enough history"),
+    ]
+    for item in top:
+        lines.append(
+            f"- Top service: {item['service']} - {currency} {_fmt_money(item['amount'])} "
+            f"({item['pct']}%)"
+        )
+    lines += [
+        "",
+        "## Savings pipeline",
+        f"- Open findings: {len(open_rows)} worth {currency} {_fmt_money(open_savings)}/mo",
+        f"- Accepted: {len(accepted_rows)} worth {currency} {_fmt_money(accepted_savings)}/mo",
+        f"- Rejected: {len(rejected_rows)}",
+        "",
+        "## Risk",
+        f"- Open by risk: high {risk_counts['high']}, medium {risk_counts['medium']}, low {risk_counts['low']}",
+        "",
+        "## Data confidence",
+        f"- Source: {source_label}",
+        f"- Billing rows: {spend['row_count']}",
+        f"- Resources in {currency}: {currency_row['resources'] if currency_row else 0}",
+        f"- Last import: {status.get('last_import_at') or 'never'} "
+        f"({freshness['data_quality']})",
+        "",
+        "## Recommended next actions",
+    ]
+    lines += [f"{i + 1}. {a}" for i, a in enumerate(actions)]
+
+    return {
+        "currency": currency,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "headline": headline,
+        "source_label": source_label,
+        "data_source": mode,
+        "spend": spend,
+        "savings": {
+            "open_count": len(open_rows),
+            "open_monthly": _q(open_savings),
+            "accepted_count": len(accepted_rows),
+            "accepted_monthly": _q(accepted_savings),
+            "rejected_count": len(rejected_rows),
+        },
+        "risk": risk_counts,
+        "data_quality": {
+            **freshness,
+            "rows": spend["row_count"],
+            "resources": currency_row["resources"] if currency_row else 0,
+            "last_import_at": status.get("last_import_at"),
+        },
+        "actions": actions,
+        "markdown": "\n".join(lines) + "\n",
     }
 
 
@@ -381,6 +531,85 @@ def audit(conn: sqlite3.Connection = Depends(get_db)) -> Dict[str, Any]:
            ORDER BY d.id DESC""",
     )
     return {"decisions": rows}
+
+
+# --------------------------------------------------------------------------- #
+# API: shareable CSV exports
+# --------------------------------------------------------------------------- #
+def _csv_download(filename: str, header: List[str], rows: List[List[Any]]) -> Response:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerows(rows)
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _joined(value: Any) -> str:
+    try:
+        items = json.loads(value) if isinstance(value, str) else value
+    except (TypeError, ValueError):
+        return str(value or "")
+    if isinstance(items, list):
+        return " | ".join(str(item) for item in items)
+    return str(items)
+
+
+@app.get("/api/findings/export")
+def export_findings(
+    currency: str = "USD", conn: sqlite3.Connection = Depends(get_db)
+) -> Response:
+    if currency not in ALLOWED_CURRENCIES:
+        raise HTTPException(status_code=400, detail="Unsupported currency")
+    rows = conn.execute(
+        """SELECT f.*,
+                  (SELECT d.decision FROM decisions d WHERE d.finding_id = f.id
+                   ORDER BY d.id DESC LIMIT 1) AS latest_decision
+           FROM findings f WHERE f.currency = ?
+           ORDER BY CAST(f.baseline_monthly_cost AS REAL) DESC""",
+        (currency,),
+    ).fetchall()
+    header = [
+        "finding_id", "resource_id", "finding_type", "currency", "baseline_monthly_cost",
+        "current_sku", "recommended_sku", "confidence", "risk", "latest_decision",
+        "evidence", "assumptions", "warnings",
+    ]
+    body = [
+        [
+            r["id"], r["resource_id"], r["finding_type"], r["currency"],
+            r["baseline_monthly_cost"], r["current_sku"], r["recommended_sku"],
+            r["confidence"], r["risk"], r["latest_decision"] or "",
+            _joined(r["evidence"]), _joined(r["assumptions"]), _joined(r["warnings"]),
+        ]
+        for r in rows
+    ]
+    return _csv_download(f"cloudpilot-findings-{currency.lower()}.csv", header, body)
+
+
+@app.get("/api/audit/export")
+def export_audit(conn: sqlite3.Connection = Depends(get_db)) -> Response:
+    rows = conn.execute(
+        """SELECT d.id, d.created_at, d.finding_id, f.resource_id, f.finding_type, f.currency,
+                  d.decision, d.reviewer, d.note
+           FROM decisions d LEFT JOIN findings f ON f.id = d.finding_id
+           ORDER BY d.id DESC"""
+    ).fetchall()
+    header = [
+        "decision_id", "created_at", "finding_id", "resource_id", "finding_type",
+        "currency", "decision", "reviewer", "note",
+    ]
+    body = [
+        [
+            r["id"], r["created_at"], r["finding_id"], r["resource_id"] or "",
+            r["finding_type"] or "", r["currency"] or "", r["decision"], r["reviewer"],
+            r["note"] or "",
+        ]
+        for r in rows
+    ]
+    return _csv_download("cloudpilot-audit.csv", header, body)
 
 
 # --------------------------------------------------------------------------- #

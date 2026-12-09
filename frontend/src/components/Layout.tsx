@@ -6,6 +6,7 @@ import { CURRENCIES, type Filters } from "../types";
 
 const NAV = [
   { to: "/", label: "Overview", end: true },
+  { to: "/brief", label: "Executive Brief" },
   { to: "/assistant", label: "AI Assistant" },
   { to: "/costs", label: "Cost Explorer" },
   { to: "/resources", label: "Resources" },

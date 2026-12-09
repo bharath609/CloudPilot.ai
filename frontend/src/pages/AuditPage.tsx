@@ -19,7 +19,17 @@ export function AuditPage() {
 
   return (
     <div className="stack">
-      <Card title="Audit Trail" subtitle="Append-only decision history">
+      <Card
+        title="Audit Trail"
+        subtitle="Append-only decision history"
+        right={
+          <div className="button-row" style={{ margin: 0 }}>
+            <a className="btn ghost" href="/api/audit/export">
+              Export CSV
+            </a>
+          </div>
+        }
+      >
         {error && <ErrorBox message={error} />}
         {!rows && !error && <Loading what="decisions" />}
         {rows && rows.length === 0 && <div className="empty">No decisions recorded yet.</div>}

@@ -52,7 +52,17 @@ export function FindingsPage() {
 
   return (
     <div className="stack">
-      <Card title="Findings" subtitle={`Waste and rightsizing opportunities in ${currency}`}>
+      <Card
+        title="Findings"
+        subtitle={`Waste and rightsizing opportunities in ${currency}`}
+        right={
+          <div className="button-row" style={{ margin: 0 }}>
+            <a className="btn ghost" href={`/api/findings/export?currency=${currency}`}>
+              Export CSV
+            </a>
+          </div>
+        }
+      >
         {error && <ErrorBox message={error} />}
         {!findings && !error && <Loading what="findings" />}
         {findings && findings.length === 0 && (

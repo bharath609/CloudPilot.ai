@@ -158,6 +158,35 @@ check("assistant cost driver names a service", "Amazon EC2" in answer["answer"],
 answer = ask("Which resource should I stop?")
 check("assistant recommends from findings", answer["intent"] == "findings", answer["intent"])
 
+# --- executive brief + shareable exports ------------------------------------ #
+brief = client.get("/api/brief?currency=USD").json()
+check("brief headline present", bool(brief["headline"]) and "USD" in brief["headline"], brief["headline"][:120])
+check("brief lists open savings", brief["savings"]["open_count"] >= 1 and "Savings pipeline" in brief["markdown"], str(brief["savings"]))
+check("brief markdown is copyable", brief["markdown"].startswith("# CloudPilot AI - Executive brief (USD)"), brief["markdown"][:40])
+check("brief rejects unsupported currency", client.get("/api/brief?currency=GBP").status_code == 400, "")
+
+usd_finding_id = usd_findings[0]["id"]
+client.post(
+    f"/api/findings/{usd_finding_id}/decisions",
+    json={"decision": "accept", "note": "smoke", "reviewer": "tester"},
+)
+findings_csv = client.get("/api/findings/export?currency=USD")
+check(
+    "findings CSV download",
+    findings_csv.status_code == 200
+    and findings_csv.headers["content-type"].startswith("text/csv")
+    and "finding_id,resource_id" in findings_csv.text
+    and "r-new-01" in findings_csv.text,
+    str(findings_csv.status_code),
+)
+audit_csv = client.get("/api/audit/export")
+check(
+    "audit CSV includes decision",
+    audit_csv.status_code == 200 and "tester" in audit_csv.text and "accept" in audit_csv.text,
+    str(audit_csv.status_code),
+)
+check("findings CSV rejects bad currency", client.get("/api/findings/export?currency=GBP").status_code == 400, "")
+
 # --- third-party export shapes (header aliases) ----------------------------- #
 alias_csv = """usage_date,provider,service,project,region,environment,cost_amount,currency
 2026-11-10,AWS,Amazon RDS,platform,us-east-1,production,12.00,USD

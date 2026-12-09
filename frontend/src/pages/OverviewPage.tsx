@@ -129,6 +129,29 @@ export function OverviewPage() {
           <Link className="quick-link" to="/simulation">Run a what-if →</Link>
           <Link className="quick-link" to="/anomalies">Check anomalies →</Link>
         </div>
+        <div className="brief-section">
+          <div className="mini-title">Executive brief</div>
+          <p className="muted" style={{ marginTop: 0 }}>
+            A one-page summary of spend, open savings, risk and data confidence — copy it into a
+            ticket, email or interview notes.
+          </p>
+          <div className="button-row">
+            <button
+              className="btn"
+              onClick={() =>
+                fetch(`/api/brief?currency=${currency}`)
+                  .then((r) => r.json())
+                  .then((d) => navigator.clipboard.writeText(d.markdown))
+                  .catch(() => setError("Could not copy the brief."))
+              }
+            >
+              Copy brief as Markdown
+            </button>
+            <Link className="btn ghost" to="/brief">
+              Open briefing →
+            </Link>
+          </div>
+        </div>
       </Card>
     </div>
   );

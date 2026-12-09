@@ -48,24 +48,38 @@ RESOURCE_OPTIONAL_DEFAULTS = {
 }
 
 # Exports use many different header names for the same concept. These are normalized at
-# parse time so a CloudZero/AWS/Cloudability export works without hand editing.
+# parse time so an AWS Cost Explorer, Azure Cost Management or GCP billing export imports
+# without hand editing.
 HEADER_ALIASES = {
-    "invoice_date": ("usage_date", "billing_date", "charge_date", "start_date", "date"),
+    "invoice_date": (
+        "usage_date", "billing_date", "charge_date", "start_date", "date",
+        "usage_start_date", "usage_start_time", "usagedate", "chargedate",
+        "billing_period_start", "charge_period_start",
+    ),
     "amount": (
         "cost_amount", "cost", "unblended_cost", "blended_cost", "total_cost",
         "net_cost", "cost_usd", "amount_usd", "cost_amount_usd",
+        "unblendedcost", "blendedcost", "totalcost", "pretax_cost",
     ),
     "provider": ("cloud_provider", "vendor"),
-    "service": ("service_name", "product", "product_name"),
-    "currency": ("currency_code",),
-    "project": ("project_name", "tag_project"),
-    "region": ("region_name", "location"),
-    "environment": ("env", "tag_environment"),
-    "resource_type": ("instance_type", "type", "service_type"),
-    "usage_amount": ("usage_quantity", "quantity", "usage_qty"),
-    "unit": ("usage_unit", "uom"),
-    "unit_price": ("unit_cost",),
-    "name": ("resource_name", "instance_name"),
+    "service": (
+        "service_name", "product", "product_name", "servicename",
+        "consumedservice", "service_description", "product_service",
+    ),
+    "currency": ("currency_code", "currencycode"),
+    "project": (
+        "project_name", "tag_project", "project_id", "projectid",
+        "subscriptionname", "subscription_name",
+    ),
+    "region": ("region_name", "location", "resourcelocation", "resource_location"),
+    "environment": ("env", "tag_environment", "environment_type"),
+    "resource_id": ("resourceid",),
+    "resource_type": ("instance_type", "type", "service_type", "resourcetype"),
+    "usage_amount": ("usage_quantity", "quantity", "usage_qty", "usagequantity"),
+    "unit": ("usage_unit", "uom", "unit_of_measure"),
+    "unit_price": ("unit_cost", "unitprice"),
+    "sku": ("sku_id", "skuid", "product_sku", "sku_description"),
+    "name": ("resource_name", "instance_name", "resourcename"),
     "cost_per_hour": ("hourly_cost", "cost_rate", "cost_per_hour_usd"),
     "cpu_pct": ("cpu_avg_pct", "cpu_avg", "cpu"),
     "memory_pct": ("memory_avg_pct", "memory_avg", "memory"),
@@ -73,6 +87,14 @@ HEADER_ALIASES = {
 ALIAS_TO_CANONICAL = {
     alias: canonical for canonical, aliases in HEADER_ALIASES.items() for alias in aliases
 }
+
+# Headers that only appear in one provider's export, used to fill in a missing provider
+# column instead of writing "unknown".
+PROVIDER_MARKERS = (
+    ("Azure", ("subscriptionname", "consumedservice", "resourcelocation", "resourcegroup")),
+    ("GCP", ("service_description", "billing_account_id", "project_id", "sku_description")),
+    ("AWS", ("linked_account", "usage_type", "unblended_cost", "unblendedcost")),
+)
 
 
 class ImportRejected(ValueError):
@@ -83,7 +105,19 @@ class ImportRejected(ValueError):
 # Parsing helpers
 # --------------------------------------------------------------------------- #
 def _normalize_header(name: str) -> str:
-    return name.replace("\ufeff", "").strip().lower().replace(" ", "_").replace("-", "_")
+    cleaned = name.replace("\ufeff", "").strip().lower()
+    for sep in (" ", "-", ".", "/", "(", ")", ":", "[", "]"):
+        cleaned = cleaned.replace(sep, "_")
+    while "__" in cleaned:
+        cleaned = cleaned.replace("__", "_")
+    return cleaned.strip("_")
+
+
+def _infer_provider(header: List[str]) -> str:
+    for provider, markers in PROVIDER_MARKERS:
+        if any(marker in header for marker in markers):
+            return provider
+    return ""
 
 
 def _split_rows(content: str) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
@@ -104,13 +138,17 @@ def _split_rows(content: str) -> Tuple[List[str], List[Tuple[int, Dict[str, str]
         raise ImportRejected("The file has no header row.")
 
     header = [_normalize_header(h) for h in raw_header]
-    # Rename known aliases to canonical names, but never shadow a canonical column that is
-    # already present in the file.
-    present = set(header)
+    # Rename known aliases to canonical names. A canonical column already in the file wins,
+    # and the first alias for a given concept wins over later duplicates.
+    used = {name for name in header if name not in ALIAS_TO_CANONICAL}
     resolved: List[str] = []
     for name in header:
         canonical = ALIAS_TO_CANONICAL.get(name)
-        resolved.append(canonical if canonical and canonical not in present else name)
+        if canonical and canonical not in used:
+            resolved.append(canonical)
+            used.add(canonical)
+        else:
+            resolved.append(name)
     header = resolved
     rows: List[Tuple[int, Dict[str, str]]] = []
     for index, values in enumerate(reader, start=2):
@@ -138,9 +176,12 @@ def parse_date(value: str) -> Optional[date]:
     value = (value or "").strip()
     if not value:
         return None
-    for fmt in ("%Y-%m-%d", "%Y/%m/%d"):
+    # Exports may include a timestamp ("2026-11-01T00:00:00Z") or a compact date
+    # ("20261101"). Keep the calendar date only; the app works at daily granularity.
+    candidate = value.split("T")[0].split(" ")[0]
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%Y%m%d", "%m/%d/%Y"):
         try:
-            return datetime.strptime(value, fmt).date()
+            return datetime.strptime(candidate, fmt).date()
         except ValueError:
             continue
     return None
@@ -231,6 +272,12 @@ def import_billing(
     _require_headers(header, BILLING_REQUIRED, "billing")
 
     report = _new_report("billing", filename, mode)
+    provider_hint = _infer_provider(header)
+    if provider_hint and "provider" not in header:
+        report["warnings"].append(
+            f"No provider column found; the export shape looks like {provider_hint}, "
+            "so rows without one are labelled as such."
+        )
     prepared: Dict[str, List[tuple]] = {}
 
     for line, record in rows:
@@ -253,7 +300,7 @@ def import_billing(
             _add_error(report, line, "amount must be a number (e.g. 1234.56).")
             continue
 
-        provider = (record.get("provider") or "").strip()
+        provider = (record.get("provider") or "").strip() or provider_hint
         service = (record.get("service") or "").strip()
         if not provider or not service:
             _add_error(report, line, "provider and service are required.")
@@ -273,7 +320,7 @@ def import_billing(
                 (record.get("project") or BILLING_OPTIONAL_DEFAULTS["project"]).strip(),
                 (record.get("region") or BILLING_OPTIONAL_DEFAULTS["region"]).strip(),
                 (record.get("environment") or BILLING_OPTIONAL_DEFAULTS["environment"]).strip(),
-                (record.get("resource_id") or "").strip() or "unassigned",
+                (record.get("resource_id") or record.get("name") or "").strip() or "unassigned",
                 (record.get("resource_type") or BILLING_OPTIONAL_DEFAULTS["resource_type"]).strip(),
                 usage,
                 (record.get("unit") or BILLING_OPTIONAL_DEFAULTS["unit"]).strip(),
