@@ -33,6 +33,7 @@ Get the latest Windows installer from
   `%APPDATA%\cloudpilot-ai`.
 - SHA-256 of `CloudPilot.AI.Setup.2.2.0.exe`:
   `E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730`
+- `SHA256SUMS.txt` is attached to the release for scripted verification.
 
 ## Screenshots
 
