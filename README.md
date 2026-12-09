@@ -30,6 +30,20 @@ Get the latest Windows installer from
 - SHA-256 of `CloudPilot.AI.Setup.2.2.0.exe`:
   `E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730`
 
+## 60-second tour
+
+1. **Command Center** shows the demo dataset with an explicit "Demo data" badge — the app never
+   pretends synthetic rows are yours.
+2. **Executive Brief** turns the same facts into a one-page summary: total spend, open and
+   accepted savings, risk, data confidence, and next actions. Print it or copy it as Markdown.
+3. **Imports** loads your own billing or inventory CSV. The validation report lists accepted and
+   rejected rows with line numbers, and the badge flips to "Your data".
+4. **Findings** shows the evidence, assumptions, warnings, confidence and risk behind each
+   recommendation. Accept, reject or defer it; the decision lands in the audit trail.
+5. **AI Assistant** answers from the local database and cites the tables it read. Ask it
+   something it cannot know and it refuses instead of guessing.
+6. **Audit** exports the full decision history as CSV.
+
 ## What it does
 
 | Layer | Responsibility | Where |
