@@ -2,13 +2,32 @@ const { app, BrowserWindow, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
+const net = require("net");
 const { spawn } = require("child_process");
 
-const PORT = Number(process.env.CLOUDPILOT_PORT || 8000);
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+let PORT = 8000;
+const BASE_URL = () => `http://127.0.0.1:${PORT}`;
 
 let backendProc = null;
 let mainWindow = null;
+
+function canListen(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", () => resolve(false));
+    server.once("listening", () => server.close(() => resolve(true)));
+    server.listen(port, "127.0.0.1");
+  });
+}
+
+// Port 8000 is popular (Docker Desktop, dev servers). Fall back to the next
+// free port instead of failing to start the local backend.
+async function pickPort() {
+  for (let port = 8000; port <= 8019; port += 1) {
+    if (await canListen(port)) return port;
+  }
+  return 0; // let the OS choose an ephemeral port
+}
 
 function firstExisting(paths) {
   for (const p of paths) {
@@ -78,7 +97,7 @@ function waitForHealth(timeoutMs = 20000) {
   const started = Date.now();
   return new Promise((resolve) => {
     const attempt = () => {
-      const req = http.get(`${BASE_URL}/api/health`, (res) => {
+      const req = http.get(`${BASE_URL()}/api/health`, (res) => {
         res.resume();
         if (res.statusCode === 200) return resolve(true);
         retry();
@@ -119,10 +138,13 @@ async function createWindow() {
   });
 
   await waitForHealth();
-  mainWindow.loadURL(BASE_URL);
+  mainWindow.loadURL(BASE_URL());
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  PORT = process.env.CLOUDPILOT_PORT
+    ? Number(process.env.CLOUDPILOT_PORT)
+    : await pickPort();
   startBackend();
   createWindow();
 

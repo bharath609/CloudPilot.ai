@@ -23,9 +23,12 @@ app needs no separate Python, Node.js, or cloud credentials.
 Get the latest Windows installer from
 [GitHub Releases](https://github.com/bharath609/CloudPilot.ai/releases/latest):
 
-- **`CloudPilot.AI.Setup.2.1.0.exe`** (~129 MB, Windows 10/11 x64)
+- **`CloudPilot.AI.Setup.2.2.0.exe`** (~129 MB, Windows 10/11 x64)
 - Standard NSIS installer: choose the install location, desktop shortcut included.
-- The app starts its own local backend and stores its database in `%APPDATA%\cloudpilot-ai`.
+- The app starts its own local backend on a free `127.0.0.1` port and stores its database in
+  `%APPDATA%\cloudpilot-ai`.
+- SHA-256 of `CloudPilot.AI.Setup.2.2.0.exe`:
+  `E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730`
 
 ## What it does
 
