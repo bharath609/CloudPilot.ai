@@ -18,6 +18,10 @@ the assistant says so instead of inventing one.
 It ships as a Windows desktop application with a bundled Python runtime, so the installed
 app needs no separate Python, Node.js, or cloud credentials.
 
+<p align="center">
+  <img src="docs/brief.png" alt="CloudPilot AI Executive Brief" width="860" />
+</p>
+
 ## Download
 
 Get the latest Windows installer from
@@ -29,6 +33,16 @@ Get the latest Windows installer from
   `%APPDATA%\cloudpilot-ai`.
 - SHA-256 of `CloudPilot.AI.Setup.2.2.0.exe`:
   `E027ECB06611887FE9578B9A39FFF4AE107C136049690AFA0E3BF130C8081730`
+
+## Screenshots
+
+| Command Center | Findings |
+| --- | --- |
+| ![Command Center](docs/overview.png) | ![Findings](docs/findings.png) |
+
+| Imports | AI Assistant |
+| --- | --- |
+| ![Imports](docs/imports.png) | ![AI Assistant](docs/assistant.png) |
 
 ## 60-second tour
 
@@ -222,6 +236,28 @@ leaves the machine. It answers questions about totals, top services, resources, 
 policy outcomes, and data quality, and it explicitly refuses anything outside that scope
 rather than guessing.
 
+## Design decisions worth discussing
+
+- **No FX anywhere.** Amounts are stored as exact decimal text alongside their currency, and
+  every query is scoped to one currency. Converting currencies would create a number nobody
+  can reconcile against an invoice, so the product refuses to do it.
+- **Evidence before advice.** Each finding carries evidence, assumptions, warnings, confidence
+  and risk. Accept/reject/defer decisions are append-only, so a reviewer can always reconstruct
+  why a change happened.
+- **Simulate, then gate, then verify.** What-if projections run against a twin, destructive
+  actions pass through a deterministic policy engine, and the result is checked afterwards.
+  The six layers are the lifecycle, not a feature list.
+- **A grounded assistant, not a chatbot.** The assistant compiles questions into local SQL,
+  returns the facts it used and the tables it read, and refuses questions the database cannot
+  answer. No API key, no prompt injection surface, no data egress.
+- **Validation is a feature.** Imports accept real export shapes, validate row by row, report
+  rejected lines with reasons, and only write accepted rows. Nothing is silently dropped.
+- **Boring infrastructure on purpose.** FastAPI + stdlib `sqlite3` + React, no ORM and no
+  external database. The Windows build bundles a Python runtime and starts the backend on a
+  free localhost port, so the app is genuinely offline and installable without a toolchain.
+- **Privacy is structural.** The backend binds to `127.0.0.1`; the renderer runs sandboxed with
+  `contextIsolation` and no Node integration.
+
 ## Honest limitations
 
 - This build **reads and simulates**; it never mutates a real cloud account.
@@ -236,4 +272,4 @@ rather than guessing.
 
 ## License
 
-Released for demonstration and evaluation. See the repository for details.
+Source is published for demonstration and evaluation. All rights reserved.
